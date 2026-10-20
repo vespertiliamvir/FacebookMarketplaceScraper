@@ -270,6 +270,7 @@ GUIDE = """
           <li>Key on, engine off: every dash light comes on.</li>
           <li>Cold start. Listen to the first few seconds: rattle or knock? Blue smoke = oil, thick white = coolant.</li>
           <li>Engine running: check engine, AWD and AT OIL TEMP lights all go off.</li>
+          <li>Rear bumper: paint match and gaps (minor rear damage reported in 2018).</li>
         </ul>
       </div>
 
@@ -293,7 +294,7 @@ GUIDE = """
           <li>Steady 30&ndash;45 mph, light throttle: no whine or drone.</li>
           <li>One firm acceleration: revs and speed climb together, no flaring.</li>
           <li>Parking lot, wheel all the way left, then right, slow circles.<br>
-            <i>Clicking</i> = CV joint ($150&ndash;400, negotiate). <i>Hopping or tires scrubbing</i> = AWD clutch, walk.</li>
+            <i>Clicking</i> = CV joint ($150&ndash;400 fix). <i>Hopping or tires scrubbing</i> = AWD clutch, walk.</li>
           <li>Highway 55&ndash;65: no hum that changes when you weave a little (wheel bearing).</li>
           <li>Brakes stop straight, no grinding or pulsing. A/C cold. Windows and locks work.</li>
         </ul>
@@ -310,12 +311,18 @@ GUIDE = """
       </div>
 
       <div class="sheet-block">
-        <h3>5. Price</h3>
-        <p class="script">&ldquo;Drives well and I can buy today. The CVT fluid's never been changed on record, that's about $300 right away, and it's the Premium, not the Limited. Would you do $5,400?&rdquo;</p>
-        <ul class="plain-list">
-          <li>Also on your side: repossessed in 2023, 165k miles.</li>
-          <li>$5,600&ndash;5,700 counter: take it. Firm at $5,950: still buy.</li>
-        </ul>
+        <h3>5. Future maintenance <span>from the Carfax</span></h3>
+        <table class="mt"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup>
+          <thead><tr><th>Item</th><th>Last done</th><th>Est.</th></tr></thead>
+          <tbody>
+            <tr><td>CVT fluid drain-and-fill</td><td>partial, 2022 (134k)</td><td>$150&ndash;350</td></tr>
+            <tr><td>Front + rear differential fluid</td><td>2020 (95k)</td><td>$100&ndash;200</td></tr>
+            <tr><td>Brake fluid</td><td>2020 (95k)</td><td>~$100</td></tr>
+            <tr><td>Spark plugs</td><td>2018 (70k)</td><td>$150&ndash;300</td></tr>
+            <tr><td>Brake pads, battery</td><td>pads 2020</td><td>check</td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">Total</td><td>~$500&ndash;950</td></tr></tfoot>
+        </table>
       </div>
 
       <div class="sheet-block">
@@ -336,7 +343,7 @@ GUIDE = """
       <b>After:</b>
       <span class="tick-inline">Call insurance: swap the Maxima for the Crosstrek</span>
       <span class="tick-inline">Cobb tag office within 7 business days (7% TAVT on the state's value; move the Maxima plate, $20)</span>
-      <span class="tick-inline">CVT drain-and-fill with Subaru fluid, then every ~30k</span>
+      <span class="tick-inline">Book the section 5 maintenance, CVT fluid first (Subaru fluid, then every ~30k)</span>
     </div>
   </div>
 </div>
@@ -641,6 +648,12 @@ table.plain{min-width:640px} td.who{font-family:var(--serif);font-weight:600;col
 .ticks li::before{content:"";position:absolute;left:0;top:2px;width:13px;height:13px;border:1.5px solid var(--ink2);border-radius:3px;background:var(--card)}
 .plain-list{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--ink);display:grid;gap:4px}
 .script{margin:0;font-size:14px;font-style:italic;color:var(--ink);border-left:3px solid var(--line2);padding-left:10px}
+.mt{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:13.5px}
+.mt col.c1{width:50%}.mt col.c2{width:30%}.mt col.c3{width:20%}
+.mt th{position:static;background:none;text-align:left;font:600 10.5px/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);border-bottom:1px solid var(--line2);padding:3px 6px 4px 0}
+.mt td{padding:4px 6px 4px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.mt td:last-child,.mt th:last-child{text-align:right;padding-right:0}
+.mt tfoot td{font-weight:700;border-bottom:0;padding-top:6px}
 .walk-line{margin:8px 0 0;font-size:13.5px;color:var(--bad)}
 .sheet-after{border-top:1px solid var(--line);padding-top:10px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
 .tick-inline{position:relative;padding-left:20px}
@@ -663,6 +676,8 @@ table.plain{min-width:640px} td.who{font-family:var(--serif);font-weight:600;col
   html.print-sheet .sheet-cols{columns:2;column-gap:22px}
   html.print-sheet .sheet-head{flex-direction:row}
   html.print-sheet .walk-line, html.print-sheet .mech-note{font-size:11px}
+  html.print-sheet .mt{font-size:11px}
+  html.print-sheet .mt th, html.print-sheet .mt td{border-color:#000!important}
   html.print-sheet .sheet-after{font-size:11px}
 }
 '''

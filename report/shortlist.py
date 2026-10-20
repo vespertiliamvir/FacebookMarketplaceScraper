@@ -20,6 +20,11 @@ RELIABLE = (r'toyota (?:corolla|camry|yaris|prius|matrix|echo|rav4)|honda (?:civ
             r'|hyundai elantra|lexus (?:es|is)\b'
             r'|subaru (?:impreza|crosstrek|xv|outback|forester|legacy)')
 
+# Pickups with a good reliability record; HD trucks (F-250, 2500) are left out on purpose
+TRUCKS = (r'toyota (?:tacoma|tundra)|nissan (?:frontier|titan)|honda ridgeline'
+          r'|ford (?:f-?150|ranger)|(?:chevrolet|chevy) silverado(?! (?:2500|3500))'
+          r'|gmc (?:sierra )?1500|gmc sierra(?! (?:2500|3500))|(?:dodge |ram )ram 1500|ram 1500')
+
 PRIORITY = {'toyota corolla', 'honda civic', 'mazda mazda3', 'mazda 3'}
 
 # Subaru's 2.5 EJ engines before the 2012 FB redesign are known for head-gasket failures
@@ -48,6 +53,8 @@ def main():
     ap.add_argument('--min-price', type=float)
     ap.add_argument('--max-price', type=float)
     ap.add_argument('--max-miles', type=float, help='drop cars whose result card shows more miles')
+    ap.add_argument('--trucks', action='store_true', help='keep reliable pickups instead of reliable cars')
+    ap.add_argument('--models', help='keep titles matching this regex instead (e.g. "bronco" for a one-model search)')
     ap.add_argument('--cap', type=int, help='keep only this many, newest and lowest-mileage first')
     a = ap.parse_args()
 
@@ -63,7 +70,8 @@ def main():
         d = d[d['price'] <= a.max_price]
 
     title = d['Title'].str.lower().fillna('')
-    d = d[title.str.contains(RELIABLE) & ~title.str.contains(OLD_SUBARU)]
+    keep = title.str.contains(a.models) if a.models else title.str.contains(TRUCKS) if a.trucks else (title.str.contains(RELIABLE) & ~title.str.contains(OLD_SUBARU))
+    d = d[keep]
     print(f"{len(d)} reliable models in range")
 
     text = (d['Title'].fillna('') + ' ' + d['Description'].fillna('')).str.lower()

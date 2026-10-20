@@ -33,12 +33,33 @@ from detail_pass import open_driver  # noqa: E402
 
 CATEGORY_VEHICLES = '546583916084032'
 STATE = re.compile(r', (?:GA|AL|TN|NC|SC|FL)$')
-LOCATION_LABEL = "//span[contains(text(),' · ') and contains(text(),' mi')]"
+# Label text was "Atlanta · 60 mi"; since 2026-10 it reads "Gresham Park, Georgia · Within 60 mi",
+# and a hidden empty span matching the old XPath comes first. Take the deepest visible match.
+LOCATION_LABEL = "//*[contains(., '·') and contains(., ' mi')]"
+HOME = re.compile(r'(.+?) ?· ?(?:Within )?(\d+) mi')
 
 
-def slice_url(lo, hi, a) -> str:
-    return (f"https://www.facebook.com/marketplace/category/search/?query={quote(a.query)}"
-            f"&category_id={CATEGORY_VEHICLES}&exact=false&minPrice={lo}&maxPrice={hi}"
+def squash(text: str) -> str:
+    """Non-breaking spaces and line breaks -> one space."""
+    return re.sub(r'\s+', ' ', text or '').strip()
+
+
+def location_el(driver):
+    found = [e for e in driver.find_elements(By.XPATH, LOCATION_LABEL)
+             if e.is_displayed() and HOME.fullmatch(squash(e.text))]
+    if not found:
+        raise RuntimeError('location label not found on the Marketplace page')
+    return found[-1]
+
+
+def slice_url(lo, hi, a, query) -> str:
+    if a.category:
+        # A model name in --query no longer filters (2026-10-06: "Toyota Tacoma" returned ~250 of every
+        # make per $500 slice). Marketplace's own category pages do: /category/trucks is trucks only.
+        return (f"https://www.facebook.com/marketplace/category/{a.category}?minPrice={lo}&maxPrice={hi}"
+                f"&maxMileage={a.max_miles}&minYear={a.min_year}&maxYear={a.max_year}")
+    return (f"https://www.facebook.com/marketplace/category/search/?query={quote(query)}"
+            f"&category_id={CATEGORY_VEHICLES}&exact={'true' if a.exact else 'false'}&minPrice={lo}&maxPrice={hi}"
             f"&maxMileage={a.max_miles}&minYear={a.min_year}&maxYear={a.max_year}")
 
 
@@ -46,13 +67,13 @@ def current_location(driver) -> str:
     """The saved-location label, e.g. 'Atlanta · 60 mi'."""
     driver.get('https://www.facebook.com/marketplace/category/vehicles')
     time.sleep(5)
-    return driver.find_element(By.XPATH, LOCATION_LABEL).text
+    return squash(location_el(driver).text)
 
 
 def set_location(driver, place: str, radius: int) -> str:
     """Set the account's Marketplace location through the Change location dialog."""
     current_location(driver)
-    driver.find_element(By.XPATH, LOCATION_LABEL).click()
+    location_el(driver).click()
     time.sleep(2.5)
     dialog = driver.find_elements(By.CSS_SELECTOR, "div[role='dialog']")[-1]
     box = dialog.find_element(By.CSS_SELECTOR, "input[aria-label='Location']")
@@ -113,11 +134,18 @@ def scroll_slice(driver, url: str, max_rounds: int = 10) -> dict:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--query', default='Vehicles',
-                    help='search text, e.g. "Tesla Model 3"; a model name returns only that model')
+                    help='search text, e.g. "Tesla Model 3"; a model name returns only that model. '
+                         'Several searches: separate with ";", e.g. "Toyota Tacoma;Ford F-150"')
+    ap.add_argument('--exact', action='store_true',
+                    help='exact-match the query; since 2026-10 a model name only filters with this on '
+                         '("bronco" exact = Broncos only; not exact = every make)')
+    ap.add_argument('--category', help='a Marketplace category page instead of a search, e.g. trucks')
     ap.add_argument('--places', required=True,
                     help='semicolon-separated "place:radius", e.g. "Atlanta:60;Ellijay, Georgia:40"')
     ap.add_argument('--min', type=int, required=True)
     ap.add_argument('--max', type=int, required=True)
+    ap.add_argument('--ranges', help='only these price ranges, e.g. "8500-8999;9500-9999" (re-cut by --step); '
+                                     'for re-scraping slices that hit the ~114-card ceiling')
     ap.add_argument('--step', type=int, default=250)
     ap.add_argument('--max-miles', type=int, default=200000)
     ap.add_argument('--min-year', type=int, default=2003)
@@ -125,6 +153,9 @@ def main():
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
 
+    spans = ([tuple(int(x) for x in r.split('-')) for r in a.ranges.split(';') if r.strip()]
+             if a.ranges else [(a.min, a.max)])
+    slices = [(lo, top) for start, top in spans for lo in range(start, top, a.step)]
     results = {}
     driver = open_driver()
     home = None
@@ -135,19 +166,21 @@ def main():
             place, radius = spec.rsplit(':', 1)
             loc = set_location(driver, place.strip(), int(radius))
             print(f"location set: {loc}", flush=True)
-            for lo in range(a.min, a.max, a.step):
-                hi = min(lo + a.step - 1, a.max)
-                cards = scroll_slice(driver, slice_url(lo, hi, a))
-                new = 0
-                for lid, c in cards.items():
-                    if lid not in results:
-                        results[lid] = {**c, 'Search_Location': loc}
-                        new += 1
-                print(f"{loc} ${lo}-{hi}: {len(cards)} cards, {new} new, {len(results)} total", flush=True)
+            for query in [q.strip() for q in a.query.split(';') if q.strip()]:
+                for lo, top in slices:
+                    hi = min(lo + a.step - 1, top)
+                    cards = scroll_slice(driver, slice_url(lo, hi, a, query))
+                    new = 0
+                    for lid, c in cards.items():
+                        if lid not in results:
+                            results[lid] = {**c, 'Search_Location': loc}
+                            new += 1
+                    print(f"{loc} {query} ${lo}-{hi}: {len(cards)} cards, {new} new, {len(results)} total",
+                          flush=True)
     finally:
         if home:
             try:
-                place, radius = re.match(r'(.+) · (\d+) mi', home).groups()
+                place, radius = HOME.fullmatch(home).groups()
                 print(f"restored location: {set_location(driver, place, int(radius))}", flush=True)
             except Exception as e:
                 print(f"COULD NOT RESTORE LOCATION (was {home}): {e}", flush=True)
