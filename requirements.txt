@@ -4,6 +4,7 @@ webdriver-manager>=4.0.1
 beautifulsoup4>=4.12.2
 requests>=2.31.0
 pandas>=2.1.4
+Pillow>=10.0.0
 
 # Utilities
 lxml>=5.1.0

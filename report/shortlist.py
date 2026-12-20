@@ -11,6 +11,7 @@ Usage:
         [--min-price 4000] [--max-price 6000] [--max-miles 170000] [--cap 120]
 """
 import argparse
+import os
 import re
 
 import pandas as pd
@@ -74,7 +75,7 @@ def main():
     d = d[keep]
     print(f"{len(d)} reliable models in range")
 
-    text = (d['Title'].fillna('') + ' ' + d['Description'].fillna('')).str.lower()
+    text = (d['Title'].astype('string').fillna('') + ' ' + d['Description'].astype('string').fillna('')).str.lower()
     d = d[~text.str.contains(BAD_WORDING)]
     # Seller columns exist only when the scraper's description step was on
     if 'Seller_Type' in d:
@@ -98,6 +99,9 @@ def main():
         d = d.sort_values(['turn', 'year'], ascending=[True, False]).head(a.cap)
         print(f"capped to {len(d)} (round-robin across models, newest first)")
 
+    out_dir = os.path.dirname(os.path.abspath(a.out))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     d.drop(columns=['price']).to_csv(a.out, index=False)
 
 

@@ -51,3 +51,5 @@ Preferences.csv
 
 # Scraped listings, seller profiles/reviews and photos: personal data, never pushed (the repo is public)
 report/data/
+reference_files/
+price_cache.pkl

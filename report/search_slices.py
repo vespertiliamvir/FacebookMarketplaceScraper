@@ -13,7 +13,7 @@ slice returns different cars, so narrow slices run in sequence cover the range.
 Output columns match the scraper's CSV where the report tools need them.
 
 Usage:
-    python report/search_slices.py --places "Atlanta:60;Ellijay, Georgia:40" \
+    python report/search_slices.py --places "Atlanta, Georgia:60;Austin, Texas:40" \
         --min 6000 --max 11000 --step 250 --max-miles 170000 \
         --min-year 2010 --max-year 2020 --out search_X.csv
 """
@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from detail_pass import open_driver  # noqa: E402
 
 CATEGORY_VEHICLES = '546583916084032'
-STATE = re.compile(r', (?:GA|AL|TN|NC|SC|FL)$')
+STATE = re.compile(r', [A-Z]{2}$')
 # Label text was "Atlanta · 60 mi"; since 2026-10 it reads "Gresham Park, Georgia · Within 60 mi",
 # and a hidden empty span matching the old XPath comes first. Take the deepest visible match.
 LOCATION_LABEL = "//*[contains(., '·') and contains(., ' mi')]"
@@ -107,7 +107,7 @@ def read_cards(driver) -> dict:
                 'Price': next((l for l in lines if l.startswith('$') or l == 'FREE'), ''),
                 'Title': next((l for l in lines if re.match(r'(19|20)\d{2} ', l)), ''),
                 'City': next((l for l in lines if STATE.search(l)), ''),
-                'Mileage': next((l for l in lines if 'miles' in l.lower()), ''),
+                'Mileage': next((l for l in lines if re.search(r'\b\d[\d,.]*[kK]?\s*(?:miles|mi)\b', l, re.I)), ''),
                 'Image_URLs': img[0].get_attribute('src') if img else '',
                 'Description': '',
             }
@@ -141,7 +141,7 @@ def main():
                          '("bronco" exact = Broncos only; not exact = every make)')
     ap.add_argument('--category', help='a Marketplace category page instead of a search, e.g. trucks')
     ap.add_argument('--places', required=True,
-                    help='semicolon-separated "place:radius", e.g. "Atlanta:60;Ellijay, Georgia:40"')
+                    help='semicolon-separated "place:radius", e.g. "Atlanta, Georgia:60;Austin, Texas:40"')
     ap.add_argument('--min', type=int, required=True)
     ap.add_argument('--max', type=int, required=True)
     ap.add_argument('--ranges', help='only these price ranges, e.g. "8500-8999;9500-9999" (re-cut by --step); '
@@ -186,6 +186,9 @@ def main():
                 print(f"COULD NOT RESTORE LOCATION (was {home}): {e}", flush=True)
         driver.quit()
 
+    out_dir = os.path.dirname(os.path.abspath(a.out))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     with open(a.out, 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=['Listing_URL', 'Price', 'Title', 'City', 'Mileage',
                                           'Image_URLs', 'Description', 'Search_Location'])

@@ -1,233 +1,115 @@
-# Facebook Marketplace Car Scraper - 2026 Edition
+# Facebook Marketplace Car Hunt Scraper
 
-**Find the best car deals with AI-powered price comparison**
-
-A robust, user-friendly scraper that finds undervalued cars on Facebook Marketplace by comparing asking prices with fair market values from Edmunds.com.
+Scrape Facebook Marketplace vehicles in narrow price slices, re-read every promising listing and seller profile (star rating, active listings, buyer complaints), let an AI prune scams/flippers/junk, and generate a **single self-contained HTML report** with embedded photos and a printable viewing checklist.
 
 ---
 
-## ✨ Features
+## How the Pipeline Works
 
-- **🔍 Smart Scraping** - Multiple fallback selectors survive Facebook UI changes
-- **💰 Price Comparison** - Automatic fair market value lookups from Edmunds
-- **📊 Deal Ranking** - Sorts listings by deal ratio (best deals first)
-- **💾 Caching** - Saves price lookups to avoid redundant requests
-- **🎨 User-Friendly** - Colorful terminal UI with progress indicators
-- **⚙️ Configurable** - Save search preferences for quick re-runs
-- **📁 CSV Export** - Clean, structured data ready for analysis
+Facebook limits vehicle searches to ~45–114 results and hides real mileage, title status, and seller reviews until you open each listing and seller profile. This pipeline works around that in 6 steps:
+
+1. **Slice Search (`report/search_slices.py`)** — Searches Marketplace in narrow price slices (e.g. `$250`–`$500` steps) across one or more cities/radii, restoring your Facebook location when done.
+2. **Shortlist Filter (`report/shortlist.py`)** — Filters down to reliable models (or `--trucks` / custom `--models` regex) and drops obvious salvage, rebuilt, not-running, and financing-bait wording.
+3. **Detail + Seller Pass (`report/detail_pass.py`)** — Opens each shortlisted listing page (for real mileage, title status, owners, full description) and each seller's Marketplace profile (star rating, active listing count, buyer reviews). Resumable if interrupted.
+4. **Parse & Flag (`report/parse_details.py`)** — Extracts structured fields into `parsed.csv` and flags down-payment bait, VIN duplicates, complaint keywords in reviews, and admitted mechanical issues.
+5. **AI Pruning (`picks.json`)** — An AI reads `parsed.csv` (typically only 20–100 KB), filters out curbstoners/flippers/red flags, ranks the best `top` and `backup` cars with plain-English notes, and explains each rejection. *(Note: Edmunds automated price lookups are disabled because Edmunds blocks scrapers; AI market judgment replaces it.)*
+6. **HTML Report (`report/build_report.py`)** — Downloads and embeds listing photos (so they never expire) into one standalone `.html` file you can open in any browser or send to a friend.
 
 ---
 
-## 🚀 Quick Start
+## First-Time Setup (5 Minutes)
 
-### Prerequisites
+**Requirements:** Python 3.10+ and Google Chrome installed.
 
-- Python 3.10 or higher
-- Chrome or Edge browser installed
-- Internet connection
-
-### Installation
-
-1. **Clone or download this repository**
-
-2. **Navigate to the repo directory:**
-   ```bash
-   cd "path/to/Facebook Marketplace Web Scraper Revamp 2026/repo"
-   ```
-
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-### Usage
-
-**Run the scraper:**
 ```bash
-python main.py
+git clone -b revamp-2026 https://github.com/vespertiliamvir/FacebookMarketplaceScraper.git
+cd FacebookMarketplaceScraper
+
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# macOS / Linux:
+# source .venv/bin/activate
+
+pip install -r requirements.txt
 ```
 
-**Follow the interactive prompts:**
-- First run: Configure your search preferences
-- Subsequent runs: Use saved settings or modify them
-
-**Wait for completion** (5-15 minutes depending on settings)
-
-**Open the CSV file** to see your results!
-
----
-
-## 📋 What Gets Scraped
-
-**From Facebook Marketplace:**
-- Title (year, make, model)
-- Asking price
-- Description
-- Mileage
-- Images (all URLs)
-- Listing URL
-
-**From Edmunds.com:**
-- Fair market value
-- Deal ratio calculation
-
-**Output CSV Columns:**
-- Deal_Ratio (higher = better deal)
-- Price
-- Title
-- Description
-- Mileage (999,999 = not listed)
-- Image_URLs (pipe-separated)
-- Listing_URL
-- Fair_Market_Price
-- Year, Make, Model
-
----
-
-## ⚙️ Configuration
-
-### Search Parameters
-
-Configure via interactive prompts:
-- **Location** - City name or zip code
-- **Search Radius** - Miles from location
-- **Price Range** - Min/max asking price
-- **Mileage Range** - Min/max mileage
-- **Year Range** - Min/max year
-- **Make/Model** - Optional filters
-- **Max Listings** - Stop after N listings (default: 500)
-
-### Preferences File
-
-Settings are saved to `scraper_preferences.json` and automatically loaded on subsequent runs.
-
----
-
-## 📊 Understanding Deal Ratios
-
-**Deal Ratio = Fair Market Price / Asking Price**
-
-- **> 1.2** - Excellent deal (20%+ below market)
-- **1.1 - 1.2** - Good deal (10-20% below market)
-- **0.9 - 1.1** - Fair price (near market value)
-- **< 0.9** - Overpriced (above market value)
-
-**Example:**
-- Car asking $10,000
-- Fair market value $12,000
-- Deal ratio = 1.2 (20% below market - great deal!)
-
----
-
-## 🛠️ Troubleshooting
-
-### "No module named 'selenium'"
-**Solution:** Run `pip install -r requirements.txt`
-
-### Browser doesn't open
-**Solution:** 
-- Ensure Chrome or Edge is installed
-- Try running as administrator
-- Check antivirus settings
-
-### "No listings found"
-**Solution:**
-- Check search parameters aren't too restrictive
-- Try different location
-- Verify Facebook Marketplace is accessible
-
-### All prices show "N/A"
-**Solution:**
-- Edmunds may be rate limiting
-- Check internet connection
-- Try again later or reduce max_listings
-
-### Scraper is slow
-**Solution:**
-- This is normal! Each price lookup takes 2-3 seconds
-- Reduce max_listings for faster testing
-- Use cached results on re-runs
-
----
-
-## 📁 Project Structure
-
+### Log Into Facebook Once
+```bash
+python setup_login.py
 ```
-repo/
-├── scraper/
-│   ├── config.py              # Settings and selectors
-│   ├── utils.py               # Helper functions
-│   ├── preferences.py         # Preference management
-│   ├── facebook_scraper.py    # FB Marketplace scraper
-│   ├── price_comparator.py    # Edmunds price lookup
-│   ├── data_processor.py      # Data cleaning and sorting
-│   └── csv_exporter.py        # CSV export
-├── main.py                    # Entry point
-├── requirements.txt           # Dependencies
-├── TESTING_GUIDE.md          # Testing instructions
-├── USAGE.md                  # Detailed usage guide
-└── ARCHITECTURE.md           # Technical documentation
+This opens a dedicated Chrome profile (`~/.facebook_scraper_master_profile` — separate from your regular Chrome). Log into your Facebook account, pass any 2FA, wait for the feed to load, then press **Enter** in the terminal.
+
+---
+
+## Two Ways to Run a Car Hunt
+
+### Option A: Let an AI Coding Agent Run Everything (Easiest)
+Open Claude Code, Codex, Antigravity, Cursor, or Gemini CLI inside this folder and say:
+
+> *"Find me reliable daily drivers under 160,000 miles within **60 miles of Austin, Texas**, budget **$6,000–$12,000**, and build the HTML report in `report/data/Car_Hunt.html`."*
+
+*(Most AI coding agents auto-load `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` automatically. If yours doesn't, add "Read `AGENTS.md` first.")*
+
+The agent will run the scraper scripts, read `parsed.csv`, generate `picks.json` (and optional per-car `checks.json`), and build the final `.html` file for you.
+
+---
+
+### Option B: Run Manually + Free Web AI Chat ($0)
+If you don't use a CLI coding agent, run 4 short commands and drop the CSV into free **Gemini**, **ChatGPT**, or **Claude** in your browser:
+
+```bash
+# 1. Scrape narrow price slices (adjust city, radius, min/max price, year)
+python report/search_slices.py --places "Austin, Texas:60" --min 6000 --max 10000 --step 500 --max-miles 170000 --min-year 2010 --max-year 2021 --out report/data/scrape.csv
+
+# 2. Filter to reliable models (add --trucks for pickups, or --models "bronco|wrangler" for specific models)
+python report/shortlist.py report/data/scrape.csv report/data/shortlist.csv --min-price 6000 --max-price 10000 --cap 80
+
+# 3. Re-read each shortlisted listing + seller profile (takes ~8–10 sec per car, resumable)
+python report/detail_pass.py report/data/shortlist.csv report/data/details.json
+
+# 4. Parse into a clean CSV
+python report/parse_details.py report/data/details.json report/data/parsed.csv
+```
+
+**5. Prune with free AI:**
+Open `AI_PRUNE_PROMPT.md`, paste the prompt into Gemini / ChatGPT / Claude along with `report/data/parsed.csv`, and save the AI's JSON output to `report/data/picks.json`.
+
+**6. Build the HTML report:**
+```bash
+python report/build_report.py --run report/data/scrape.csv report/data/parsed.csv report/data/picks.json --out report/data/Car_Hunt.html
+```
+Open `report/data/Car_Hunt.html` in your browser!
+
+---
+
+## Project Layout
+
+```text
+├── setup_login.py          # One-time Facebook login into dedicated Chrome profile
+├── requirements.txt        # Python dependencies (Selenium, pandas, Pillow, etc.)
+├── AGENTS.md               # Auto-loaded runbook for AI coding agents (Codex, Cursor, etc.)
+├── CLAUDE.md / GEMINI.md   # Auto-load pointers to AGENTS.md for Claude Code & Gemini/Antigravity
+├── AI_PRUNE_PROMPT.md      # Copy-paste prompt for free web AI chats
+├── report/
+│   ├── search_slices.py    # Price-slice Marketplace scraper
+│   ├── shortlist.py        # Reliable-model / truck / custom-regex pre-filter
+│   ├── detail_pass.py      # Listing page + seller profile/review scraper
+│   ├── parse_details.py    # Regex parser + bait/complaint/VIN detector
+│   └── build_report.py     # Self-contained HTML report generator
+└── scraper/                # Legacy interactive scraper modules (main.py)
 ```
 
 ---
 
-## 🔧 Advanced Usage
+## Troubleshooting
 
-### Custom Configuration
-
-Edit `scraper/config.py` to customize:
-- Scroll behavior
-- Rate limiting delays
-- Selector strategies
-- Output format
-
-### Caching
-
-Price lookups are cached in `price_cache.pkl`. Delete this file to force fresh lookups.
-
-### Logging
-
-Logs are saved to `scraper.log` for debugging.
+- **Login wall or expired session:** Re-run `python setup_login.py` and log in again.
+- **`location label not found`:** Facebook periodically tweaks Marketplace's location header DOM. Check `LOCATION_LABEL` and `HOME` in `report/search_slices.py`.
+- **Specific model search returning unrelated cars:** Pass `--exact` with `--query` (e.g., `--query "Toyota Tacoma" --exact`) or use `--category trucks` for pickups.
+- **Keep scraped data private:** `report/data/` is gitignored so seller names, reviews, and photos stay strictly on your machine.
 
 ---
 
-## 📝 Tips for Best Results
-
-1. **Start with broad filters** - You can always filter the CSV later
-2. **Use realistic price ranges** - Too narrow = fewer results
-3. **Check multiple locations** - Deals vary by region
-4. **Run regularly** - New listings appear daily
-5. **Sort by Deal_Ratio** - Focus on best deals first
-6. **Verify listings** - Always check the actual Facebook listing before purchasing
-
----
-
-## 🤝 Contributing
-
-This is a personal project, but feel free to fork and modify for your own use!
-
----
-
-## ⚠️ Disclaimer
-
-This tool is for personal use only. Please respect Facebook's Terms of Service and use responsibly. The author is not responsible for any misuse of this tool.
-
-Price data from Edmunds is for reference only. Always do your own research before purchasing a vehicle.
-
----
-
-## 📄 License
-
-This project is provided as-is for personal use.
-
----
-
-## 🎯 Version
-
-**2.0.0** - 2026 Revamp Edition
-
-Built with longevity in mind - designed to survive Facebook UI changes.
-
----
-
-**Happy car hunting! 🚗💨**
+## Disclaimer
+Personal use only. Respect Facebook's Terms of Service, keep scrape rates reasonable, and always verify vehicle title, VIN, and condition with an independent pre-purchase inspection.

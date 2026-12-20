@@ -112,6 +112,9 @@ def main(src: str, out: str) -> None:
         if row['profile_url'] in profiles:
             row.update(parse_profile(profiles[row['profile_url']]))
         rows.append(row)
+    out_dir = os.path.dirname(os.path.abspath(out))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     pd.DataFrame(rows).to_csv(out, index=False)
     print(f"{len(rows)} parsed ({len(profiles)} seller profiles) -> {out}")
 

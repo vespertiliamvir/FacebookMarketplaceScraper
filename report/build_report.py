@@ -30,6 +30,7 @@ import requests
 from PIL import Image
 
 IMG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'img')
+CURRENT_YEAR = datetime.now().year
 MAX_MILES = 190_000
 ACTIVE_LISTINGS_LIMIT = 6  # more than this many live listings reads as a flipper, not an owner
 
@@ -73,7 +74,7 @@ def auto_flags(r) -> list:
     if pd.notna(r['miles']) and r['miles'] > MAX_MILES:
         flags.append(('warn', 'Over 190k mi'))
     year = re.match(r'(\d{4})', str(r['title']))
-    if pd.notna(r['miles']) and year and r['miles'] < 4_000 * (2026 - int(year.group(1))):
+    if pd.notna(r['miles']) and year and r['miles'] < 4_000 * (CURRENT_YEAR - int(year.group(1))):
         flags.append(('warn', 'Mileage looks wrong'))
     # Seller-profile flags, present when detail_pass fetched the profile
     if pd.notna(r.get('stars')) and r['stars'] < 4.5:
@@ -88,7 +89,7 @@ def auto_flags(r) -> list:
         flags.append(('bad', 'Same VIN listed twice'))
     if year and pd.notna(r['price']) and int(year.group(1)) >= 2017 and r['price'] < 5000:
         flags.append(('warn', 'Very cheap for its year — ask if this is the full price'))
-    if pd.notna(r['joined']) and int(r['joined']) >= 2025:
+    if pd.notna(r['joined']) and int(r['joined']) >= CURRENT_YEAR - 1:
         flags.append(('warn', f"Profile made {r['joined']}"))
     if r.get('n_complaints', 0) > 0:
         n = int(r['n_complaints'])
@@ -255,95 +256,75 @@ GUIDE = """
   <div class="sheet">
     <div class="sheet-head">
       <div>
-        <div class="eyebrow">Viewing checklist</div>
-        <h1>2015 Subaru Crosstrek 2.0i Premium</h1>
-        <p class="sheet-meta">Sat Sep 26, 11:00 AM &middot; Roswell &middot; asking $5,950 &middot; 165k mi &middot; VIN JF2GPAFC3F8255044</p>
+        <div class="eyebrow">Used car buying guide</div>
+        <h1>In-Person Viewing Checklist</h1>
+        <p class="sheet-meta">Bring a flashlight, a friend if possible, and cash only after the paperwork checks out.</p>
       </div>
       <button type="button" class="print-btn noprint" id="printBtn">Print this page</button>
     </div>
 
     <div class="sheet-cols">
       <div class="sheet-block">
-        <h3>1. When you get there</h3>
+        <h3>1. Before you start the car</h3>
         <ul class="ticks">
-          <li>Hand on the hood before it starts. Cool is good; warm means it was already run.</li>
-          <li>Key on, engine off: every dash light comes on.</li>
-          <li>Cold start. Listen to the first few seconds: rattle or knock? Blue smoke = oil, thick white = coolant.</li>
-          <li>Engine running: check engine, AWD and AT OIL TEMP lights all go off.</li>
-          <li>Rear bumper: paint match and gaps (minor rear damage reported in 2018).</li>
+          <li>Hand on the hood before it starts. Cool is good; warm can hide a rough cold start.</li>
+          <li>Check panel gaps, paint mismatches, and rust around wheel arches and under the frame.</li>
+          <li>Check the dipstick (oil should not look milky or pitch-black) and coolant reservoir.</li>
+          <li>Key on, engine off: confirm every warning light on the dash illuminates (none taped over or disabled).</li>
+          <li>Cold start: listen for knocking or chain rattle; watch exhaust for blue smoke (oil) or thick white smoke (coolant).</li>
         </ul>
       </div>
 
       <div class="sheet-block mech">
-        <h3>2. With the mechanic <span>$150 diagnostic</span></h3>
+        <h3>2. Pre-purchase inspection <span>independent mechanic</span></h3>
         <ul class="ticks">
-          <li>Mention the CVT is your main worry.</li>
-          <li>Ask for a transmission (CVT) module scan along with the engine scan.</li>
-          <li>Ask him to check the readiness monitors (shows if codes were cleared recently).</li>
-          <li>Ask for a look underneath for oil or CVT fluid leaks.</li>
-          <li>Ask him to check the oil and coolant.</li>
-          <li>Ask about the CV axle boots, wheel bearings and suspension.</li>
-          <li>If he has time, ask him to ride along on the test drive.</li>
+          <li>Run a full OBD-II scan (engine + transmission modules) and check readiness monitors (shows if codes were just cleared).</li>
+          <li>Put it on a lift: inspect for oil, coolant, or transmission leaks, frame rust, and bent suspension.</li>
+          <li>Check brake pad thickness, rotor condition, tire tread depth, and date codes.</li>
+          <li>Inspect CV axle boots, wheel bearings, tie rods, and shocks/struts.</li>
+          <li>Walk away if a seller refuses an independent inspection.</li>
         </ul>
       </div>
 
       <div class="sheet-block">
-        <h3>3. Test drive, about 15 min</h3>
+        <h3>3. Test drive (15+ minutes)</h3>
         <ul class="ticks">
-          <li>A few gentle starts from a stop: smooth, no shudder.</li>
-          <li>Steady 30&ndash;45 mph, light throttle: no whine or drone.</li>
-          <li>One firm acceleration: revs and speed climb together, no flaring.</li>
-          <li>Parking lot, wheel all the way left, then right, slow circles.<br>
-            <i>Clicking</i> = CV joint ($150&ndash;400 fix). <i>Hopping or tires scrubbing</i> = AWD clutch, walk.</li>
-          <li>Highway 55&ndash;65: no hum that changes when you weave a little (wheel bearing).</li>
-          <li>Brakes stop straight, no grinding or pulsing. A/C cold. Windows and locks work.</li>
+          <li>Gentle starts from a stop: transmission shifts smoothly without shudder, hesitation, or slipping.</li>
+          <li>Firm acceleration: RPMs and speed climb together without rev flare.</li>
+          <li>Parking lot full-lock circles left and right: listen for clicking (CV joint) or binding/hopping (AWD).</li>
+          <li>Highway speed (55&ndash;65 mph): steering tracks straight, no steering wheel shake, no humming wheel bearings.</li>
+          <li>Brakes stop straight without pulling, grinding, or pulsing. Test A/C cold, heat hot, windows, locks, and radio.</li>
         </ul>
-        <p class="walk-line"><b>Walk away:</b> shudder, whine, rev flare, flashing AT OIL TEMP, hopping in turns.</p>
+        <p class="walk-line"><b>Walk away:</b> slipping/flaring transmission, overheating, check-engine light, title mismatch, or fresh code clear.</p>
       </div>
 
       <div class="sheet-block">
-        <h3>4. Questions for Sean</h3>
+        <h3>4. Questions for the seller</h3>
         <ul class="ticks">
-          <li>What was it doing before the CVT repair in Dec 2022? Fluid changed since?</li>
-          <li>Were all four tires replaced together in 2025?</li>
-          <li>Any warning lights since you've had it? Why are you selling?</li>
+          <li>How long have you owned it, and is the title in your name right now?</li>
+          <li>Why are you selling it? Any recent repairs or upcoming maintenance needed?</li>
+          <li>Any warning lights, fluid leaks, or quirks I should know about?</li>
+          <li>Do you have service records or receipts for major work (timing belt/chain, transmission fluid, tires, brakes)?</li>
         </ul>
       </div>
 
       <div class="sheet-block">
-        <h3>5. Future maintenance <span>from the Carfax</span></h3>
-        <table class="mt"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup>
-          <thead><tr><th>Item</th><th>Last done</th><th>Est.</th></tr></thead>
-          <tbody>
-            <tr><td>CVT fluid drain-and-fill</td><td>partial, 2022 (134k)</td><td>$150&ndash;350</td></tr>
-            <tr><td>Front + rear differential fluid</td><td>2020 (95k)</td><td>$100&ndash;200</td></tr>
-            <tr><td>Brake fluid</td><td>2020 (95k)</td><td>~$100</td></tr>
-            <tr><td>Spark plugs</td><td>2018 (70k)</td><td>$150&ndash;300</td></tr>
-            <tr><td>Brake pads, battery</td><td>pads 2020</td><td>check</td></tr>
-          </tbody>
-          <tfoot><tr><td colspan="2">Total</td><td>~$500&ndash;950</td></tr></tfoot>
-        </table>
-      </div>
-
-      <div class="sheet-block">
-        <h3>6. Paperwork, then pay</h3>
+        <h3>5. Paperwork, then pay</h3>
         <ul class="ticks">
-          <li>Name on the title = his driver's license.</li>
-          <li>VIN on the title = dash = driver's door sticker.</li>
-          <li>No lienholder listed, or he has the release letter.</li>
-          <li>He signs the title. Price and mileage filled in, no cross-outs or white-out.</li>
-          <li>Bill of sale (Georgia T-7): price, date, VIN, both signatures.</li>
-          <li>Insurance on the car before you drive it off. Plates stay with him.</li>
-          <li>Pay last.</li>
+          <li>Name on the title matches the seller's government photo ID (avoid curbstoners / title jumping).</li>
+          <li>VIN on the title matches the windshield dash plate and driver's door jamb sticker.</li>
+          <li>Confirm "Clean" title (not Salvage / Rebuilt) and no active lienholder (or verified lien release letter).</li>
+          <li>Seller signs and dates the title with price and odometer reading filled in cleanly &mdash; no cross-outs or white-out.</li>
+          <li>Complete a signed bill of sale (your state's DMV form): date, price, VIN, buyer &amp; seller names/signatures.</li>
+          <li>Activate insurance before driving off. Pay last, after documents are verified.</li>
         </ul>
       </div>
     </div>
 
     <div class="sheet-after">
-      <b>After:</b>
-      <span class="tick-inline">Call insurance: swap the Maxima for the Crosstrek</span>
-      <span class="tick-inline">Cobb tag office within 7 business days (7% TAVT on the state's value; move the Maxima plate, $20)</span>
-      <span class="tick-inline">Book the section 5 maintenance, CVT fluid first (Subaru fluid, then every ~30k)</span>
+      <b>After purchase:</b>
+      <span class="tick-inline">Register title &amp; pay state title tax within your DMV deadline</span>
+      <span class="tick-inline">Baseline fluids (oil, transmission fluid if overdue, coolant) &amp; filters</span>
     </div>
   </div>
 </div>
@@ -470,7 +451,7 @@ def area_table(scrape, cars, tier) -> str:
     if 'Search_Location' not in scrape or scrape['Search_Location'].nunique() < 2:
         return ''
     c = cars.copy()
-    c['area'] = c['id'].map(scrape['Search_Location']).fillna('?').str.replace(r' · \d+ mi$', '', regex=True)
+    c['area'] = c['id'].map(scrape['Search_Location']).fillna('?').str.replace(r' · (?:Within )?\d+ mi$', '', regex=True)
     rows = []
     for area, g in c.groupby('area'):
         rated = g[g['stars'].notna()] if 'stars' in g else g.iloc[0:0]
@@ -483,7 +464,7 @@ def area_table(scrape, cars, tier) -> str:
           <td class="num">{pct(clean, len(g))}</td></tr>''')
     return f'''
   <section class="areas">
-    <div class="sec-head"><h2>Is North Georgia more trustworthy?</h2>
+    <div class="sec-head"><h2>Trust breakdown by search area</h2>
       <p>Same checks, split by where the car was found. Cars inside both circles count for the first area searched.</p></div>
     <div class="tbl"><table class="plain">
       <thead><tr><th>Area</th><th>Cars checked</th><th>Seller under 4.5★</th><th>Flipper (6+ listings)</th>
@@ -546,7 +527,9 @@ def best_panel(runs, order=None) -> tuple:
         if why.get(i):
             p = {**p, 'note': f"{why[i]} {p['note']}"}
         cards.append((r['price'], pick_card(r, p, f"#{n} · {label}")))
-    prices = [c[0] for c in cards]
+    prices = [c[0] for c in cards if pd.notna(c[0])]
+    min_p = min(prices) if prices else float('nan')
+    max_p = max(prices) if prices else float('nan')
     ranked = f", ranked {order.get('basis', 'best first')}" if order else ' and sorted cheapest first'
     # Unique listings behind the visible tabs; a hidden tab's search isn't counted
     n_scraped = len(set().union(*(set(s.index) for s, _, p in runs if not p.get('hidden'))))
@@ -576,7 +559,7 @@ def best_panel(runs, order=None) -> tuple:
     <div>
       <div class="eyebrow">Every search · Facebook Marketplace</div>
       <h1 style="margin-top:10px">All top picks</h1>
-      <span class="budget">{money(min(prices))} – {money(max(prices))}</span>
+      <span class="budget">{money(min_p)} – {money(max_p)}</span>
       <p class="lede">The cars ranked <strong>#1–5</strong> in each budget tab, together on one screen{ranked}.
       Each photo's badge shows its overall place and the tab it came from; the reasoning is on the card.
       {'Market values are estimates, not looked up.' if order else ''}</p>
@@ -584,8 +567,8 @@ def best_panel(runs, order=None) -> tuple:
     <div class="facts">
       <div><b class="num">{len(cards)}</b><span>top picks</span></div>
       <div><b class="num">{n_scraped:,}</b><span>listings scraped</span></div>
-      <div><b class="num">{money(min(prices))}</b><span>cheapest</span></div>
-      <div><b class="num">{money(max(prices))}</b><span>priciest</span></div>
+      <div><b class="num">{money(min_p)}</b><span>cheapest</span></div>
+      <div><b class="num">{money(max_p)}</b><span>priciest</span></div>
     </div>
   </header>
   {winner_html}
@@ -604,7 +587,7 @@ def build(runs, order=None) -> str:
     tabs.insert(0, best_tab)  # far left, and the default
     panels.insert(0, best)
     tabs.insert(1, '<button type="button" role="tab" data-run="checklist" aria-selected="false">'
-                   '<b>Saturday checklist</b><span>printable</span></button>')
+                   '<b>Viewing checklist</b><span>printable</span></button>')
     panels.insert(1, GUIDE)
     return PAGE.format(tabs=''.join(tabs), panels=''.join(panels), css=CSS, js=JS,
                        generated=datetime.now().strftime('%Y-%m-%d %H:%M'))
@@ -770,7 +753,7 @@ RUN = '''
 
   <section id="{rid}-picks">
     <div class="sec-head"><h2>Message these first</h2>
-      <p>Ranked by value, seller trust and distance from Marietta. Tap a photo to open the listing.</p></div>
+      <p>Ranked by value, seller trust and location. Tap a photo to open the listing.</p></div>
     <div class="grid">{top}</div>
   </section>
   {backups}
@@ -863,6 +846,9 @@ def main():
     runs = [load(*r) for r in a.run]
     order = json.load(open(a.best_order, encoding='utf-8')) if a.best_order else None
     page = build(runs, order)
+    out_dir = os.path.dirname(os.path.abspath(a.out))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     with open(a.out, 'w', encoding='utf-8') as f:
         f.write(page)
     print(f"Wrote {a.out} ({os.path.getsize(a.out) / 1e6:.1f} MB, {len(runs)} searches, "

@@ -78,6 +78,9 @@ def read_profile(driver, url: str) -> str:
 
 
 def main(src: str, out: str) -> None:
+    out_dir = os.path.dirname(os.path.abspath(out))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     profiles_out = out.replace('.json', '.profiles.json')
     rows = list(csv.DictReader(open(src, encoding='utf-8')))
     done = json.load(open(out)) if os.path.exists(out) else {}

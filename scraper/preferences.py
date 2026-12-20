@@ -193,7 +193,7 @@ class PreferencesManager:
         
         # Location
         print(f"\n{Fore.CYAN}--- LOCATION SETTINGS ---{Style.RESET_ALL}")
-        print(f"{Fore.YELLOW}  * Tip: Enter multiple locations separated by commas (e.g. 'atlanta, marietta, roswell'){Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}  * Tip: Enter multiple locations separated by commas (e.g. 'Atlanta, Austin, Denver'){Style.RESET_ALL}")
         print(f"{Fore.YELLOW}  * The scraper will visit each location in sequence (Grid Search).{Style.RESET_ALL}")
         location = self._get_input(
             f"Enter location(s) [{self.preferences.get('location')}]: ",
@@ -435,7 +435,7 @@ class PreferencesManager:
         import urllib.parse
         
         base_url = "https://www.facebook.com/marketplace"
-        location = location_override if location_override else self.preferences.get('location', '30068')
+        location = location_override if location_override else self.preferences.get('location', 'Atlanta')
         
         # Clean up location string
         location = location.strip()

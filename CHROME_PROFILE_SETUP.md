@@ -34,7 +34,7 @@ This works for 99% of users. **Try running the scraper first - it should just wo
 2. **Go to:** `chrome://version`
 3. **Look for "Profile Path"** - it will show something like:
    ```
-   C:\Users\david\AppData\Local\Google\Chrome\User Data\Default
+   C:\Users\YOUR_USERNAME\AppData\Local\Google\Chrome\User Data\Default
    ```
 4. **Note the profile name** at the end (usually "Default", but could be "Profile 1", "Profile 2", etc.)
 
